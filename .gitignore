@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+.env
+.DS_Store
+# Raw source dataset is supplied separately; do not commit it.
+data/*.csv
+data/*.json
+# Keep compressed cleaned CSVs for reproducible SQL and the live dashboard.
+# Do not commit large uncompressed working extracts.
+outputs/cleaned_delivered_all_weeks.csv
+outputs/cleaned_delivered_since_launch.csv
