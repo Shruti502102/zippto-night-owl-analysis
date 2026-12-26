@@ -1,0 +1,7 @@
+issue,rows_before,rows_affected,rows_after,fix
+Duplicate order events,340249,3702,336547,"Deduplicate on (order_id,status); prefer app row over legacy_pos."
+UTC timestamps,340249,102224,0,Convert trailing-Z UTC timestamps to IST (+05:30) before night-window classification.
+City spelling aliases,340249,102359,4,Trim whitespace and map aliases to four canonical city labels.
+Test orders,336547,900,335647,Exclude unique is_test=True rows after deduplication; raw test flag count was 917.
+Refund rows,10128,123,10005,Remove duplicate refund events; retain and link each unique negative refund row to its delivered parent after removing -R suffix.
+Delivered orders,321328,4347,316981,Count delivered rows after duplicate removal and test-order exclusion.
