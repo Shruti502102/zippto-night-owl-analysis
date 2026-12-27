@@ -114,6 +114,149 @@ if weekly_exp_path.exists():
     st.line_chart(weekly_exp.set_index('week')[['lift_pct']])
     st.caption('Weekly lift is descriptive and may be noisy, especially in the final partial week.')
 
+
+# ============================================================
+# BONUS 1: Four-week night-demand forecast
+# ============================================================
+st.subheader('Bonus: Four-week Night Demand Forecast')
+st.caption(
+    'Directional forecast based on a linear trend in the latest '
+    'eight observed weeks. It is not a guarantee of future demand.'
+)
+
+night_weekly = (
+    df[df['is_night'] == True]
+    .groupby('week')
+    .size()
+    .reset_index(name='night_orders')
+    .sort_values('week')
+)
+
+if len(night_weekly) >= 2:
+    import numpy as np
+
+    history = night_weekly.tail(8).copy().reset_index(drop=True)
+    x_values = np.arange(len(history), dtype=float)
+    y_values = history['night_orders'].astype(float).values
+
+    slope, intercept = np.polyfit(x_values, y_values, 1)
+
+    future_x = np.arange(len(history), len(history) + 4)
+    future_y = np.maximum(
+        0, np.round(intercept + slope * future_x)
+    ).astype(int)
+
+    forecast = pd.DataFrame({
+        'week': [f'Forecast +{i}' for i in range(1, 5)],
+        'night_orders': future_y
+    })
+
+    st.line_chart(
+        pd.concat([
+            history.set_index('week')['night_orders'],
+            forecast.set_index('week')['night_orders']
+        ])
+    )
+
+    st.write('Forecast for the next four weeks')
+    st.dataframe(forecast, use_container_width=True, hide_index=True)
+else:
+    st.info('Not enough weekly data to calculate a forecast.')
+
+
+# ============================================================
+# BONUS 2: Ask the Data
+# ============================================================
+st.subheader('Bonus: Ask the Data')
+
+st.caption(
+    'A rule-based question assistant using the cleaned project data. '
+    'This is not a generative AI chatbot.'
+)
+
+question = st.text_input(
+    'Ask a question about Zippto',
+    placeholder='Which city has the worst night contribution margin?'
+)
+
+if question:
+    q = question.lower().strip()
+    answer = None
+
+    night_df = df[df['is_night'] == True]
+
+    if 'worst' in q and ('city' in q or 'margin' in q):
+        city_data = night_df.groupby('city_norm').agg(
+            orders=('order_id', 'count'),
+            revenue=('net_revenue', 'sum'),
+            rider=('rider_cost', 'sum'),
+            packaging=('packaging_cost', 'sum'),
+            store=('store_night_cost', 'sum')
+        )
+
+        city_data['cm_per_order'] = (
+            city_data['revenue']
+            - city_data['rider']
+            - city_data['packaging']
+            - city_data['store']
+        ) / city_data['orders']
+
+        worst = city_data['cm_per_order'].idxmin()
+        margin = city_data.loc[worst, 'cm_per_order']
+
+        answer = (
+            f"Worst night-margin city: {worst}, "
+            f"at ₹{margin:.2f} per order."
+        )
+
+    elif 'repeat' in q:
+        customer_orders = night_df.groupby('customer_id').size()
+        rate = (
+            100 * customer_orders.ge(2).sum() / len(customer_orders)
+            if len(customer_orders) else 0
+        )
+        answer = f"Night repeat rate: {rate:.2f}%."
+
+    elif 'share' in q and 'night' in q:
+        share = 100 * df['is_night'].mean()
+        answer = f"Night order share: {share:.2f}%."
+
+    elif 'refund' in q:
+        refund_rate = (
+            100 * df['refunded_gmv'].sum() / df['gmv'].sum()
+            if df['gmv'].sum() else 0
+        )
+        answer = f"Refunded GMV as a percentage of GMV: {refund_rate:.2f}%."
+
+    elif 'total' in q and 'order' in q:
+        answer = f"Total cleaned delivered orders: {len(df):,}."
+
+    elif 'night' in q and ('margin' in q or 'contribution' in q):
+        cm = (
+            night_df['net_revenue'].sum()
+            - night_df['rider_cost'].sum()
+            - night_df['packaging_cost'].sum()
+            - night_df['store_night_cost'].sum()
+        ) / len(night_df)
+
+        answer = f"Fully loaded night contribution margin: ₹{cm:.2f} per order."
+
+    elif 'experiment' in q or 'lift' in q:
+        answer = (
+            'Night orders per assigned user: 0.7467 for free delivery '
+            'versus 0.6501 for control, representing a +14.85% lift.'
+        )
+
+    if answer:
+        st.success(answer)
+    else:
+        st.info(
+            'Try asking: worst city night margin, night repeat rate, '
+            'night order share, refund rate, total delivered orders, '
+            'night contribution margin, or experiment lift.'
+        )
+
+
 st.subheader('Delivered-order mix by experiment group (selected filters; descriptive only)')
 exp = x.groupby('experiment_group').agg(
     delivered_orders=('order_id','count'), night_orders=('is_night','sum'),
