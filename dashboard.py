@@ -165,6 +165,98 @@ else:
 
 
 # ============================================================
+# BONUS 1B: Historical forecast backtesting
+# ============================================================
+st.subheader('Forecast Accuracy: Historical Backtesting')
+
+st.caption(
+    'Tests the same linear-trend forecasting approach on historical '
+    'weeks. Each prediction uses only earlier weeks, then compares '
+    'the prediction with the actual order count.'
+)
+
+if len(night_weekly) >= 5:
+    import numpy as np
+
+    backtest_rows = []
+
+    actual_values = night_weekly['night_orders'].astype(float).tolist()
+    week_labels = night_weekly['week'].tolist()
+
+    # Start with four historical weeks and predict the next week.
+    for target_idx in range(4, len(actual_values)):
+        train_start = max(0, target_idx - 8)
+        train_values = np.array(
+            actual_values[train_start:target_idx],
+            dtype=float
+        )
+
+        train_x = np.arange(len(train_values), dtype=float)
+
+        slope, intercept = np.polyfit(
+            train_x, train_values, 1
+        )
+
+        predicted = max(
+            0,
+            round(intercept + slope * len(train_values))
+        )
+
+        actual = actual_values[target_idx]
+
+        backtest_rows.append({
+            'week': week_labels[target_idx],
+            'predicted_orders': predicted,
+            'actual_orders': int(actual),
+            'absolute_error': abs(actual - predicted),
+            'percentage_error': (
+                abs(actual - predicted) / actual * 100
+                if actual > 0 else np.nan
+            )
+        })
+
+    backtest = pd.DataFrame(backtest_rows)
+
+    mae = backtest['absolute_error'].mean()
+    mape = backtest['percentage_error'].mean()
+
+    metric_cols = st.columns(2)
+    metric_cols[0].metric(
+        'Mean Absolute Error (MAE)',
+        f'{mae:.1f} orders'
+    )
+    metric_cols[1].metric(
+        'Mean Absolute Percentage Error (MAPE)',
+        f'{mape:.2f}%'
+        if pd.notna(mape) else 'Not available'
+    )
+
+    st.write('Predicted vs actual night orders')
+    st.dataframe(
+        backtest.round(2),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.line_chart(
+        backtest.set_index('week')[
+            ['predicted_orders', 'actual_orders']
+        ]
+    )
+
+    st.caption(
+        'Lower MAE and MAPE indicate better historical accuracy. '
+        'This is a small-sample backtest, not proof of future accuracy. '
+        'Future forecast values still require actual observations '
+        'for validation.'
+    )
+
+else:
+    st.info(
+        'At least five historical weeks are required for backtesting.'
+    )
+
+# ============================================================
 # BONUS 2: Ask the Data
 # ============================================================
 st.subheader('Bonus: Ask the Data')
