@@ -82,3 +82,16 @@ The forecast does not model seasonality, promotions or external
 market conditions. The question assistant supports a limited set
 of predefined question types.
 
+
+### 3. Historical Forecast Backtesting
+
+- Evaluates the linear-trend forecast using historical weekly night orders.
+- Uses at least four earlier weeks to predict each subsequent week.
+- Compares predicted night orders against actual historical orders.
+- Reports Mean Absolute Error (MAE) and Mean Absolute Percentage Error (MAPE).
+- Displays predicted versus actual order counts.
+
+**Limitation:** Historical backtesting does not validate future forecasts.
+The four-week future forecast must be compared with actual orders
+after those weeks have occurred. The backtest also uses a small
+historical sample, so accuracy estimates may be unstable.
