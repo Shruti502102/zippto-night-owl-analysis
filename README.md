@@ -59,3 +59,26 @@ The frequency lift is statistically significant (absolute difference 0.0966 nigh
 
 ## Dashboard margin definition
 The dashboard uses each order's allocated share of its store-night fixed cost, so filtered city/week/experiment views show a fully loaded margin per order rather than variable contribution alone.
+
+
+## Bonus Features
+
+### 1. Four-week Night Demand Forecast
+- Uses the latest eight weeks of observed night-order data.
+- Fits a simple linear trend.
+- Estimates night orders for the next four weeks.
+- Intended as a directional forecast, not a guaranteed prediction.
+
+### 2. Ask the Data
+- Interactive question input inside the Streamlit dashboard.
+- Answers supported questions about night margins, repeat rate,
+  order share, refunds, total orders and experiment lift.
+- Uses project analysis outputs and calculated metrics.
+- Implemented as a transparent rule-based assistant, not a
+  generative AI chatbot.
+
+### Limitations
+The forecast does not model seasonality, promotions or external
+market conditions. The question assistant supports a limited set
+of predefined question types.
+
